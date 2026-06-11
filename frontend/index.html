@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="DrugShield AI — Real-time drug shortage prediction system powered by XGBoost + LSTM ensemble models. Monitor pharmaceutical supply chains and predict shortages before they happen.">
+  <title>DrugShield AI — Drug Shortage Prediction System</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="index.css">
+
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
+</head>
+<body>
+
+<!-- Mobile Menu Toggle -->
+<button class="mobile-toggle" id="mobile-toggle" aria-label="Toggle menu">☰</button>
+
+<div class="app-layout">
+
+  <!-- ═══════════════════════════════════════════════
+       LEFT SIDEBAR NAVIGATION
+       ═══════════════════════════════════════════════ -->
+  <nav class="nav-sidebar" id="nav-sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🛡️</div>
+      <div>
+        <div class="logo-text">DrugShield</div>
+        <div class="logo-sub">AI Prediction Engine</div>
+      </div>
+    </div>
+
+    <ul class="nav-items">
+      <li class="nav-item active" id="nav-dashboard" data-view="view-dashboard">
+        <span class="nav-icon">📊</span>
+        <span>Dashboard</span>
+      </li>
+      <li class="nav-item" id="nav-drugs" data-view="view-drugs">
+        <span class="nav-icon">💊</span>
+        <span>Drug Monitor</span>
+      </li>
+      <li class="nav-item" id="nav-alerts" data-view="view-alerts">
+        <span class="nav-icon">🔔</span>
+        <span>Alerts</span>
+        <span class="nav-badge" id="alerts-badge" style="display:none;">0</span>
+      </li>
+      <li class="nav-item" id="nav-supply" data-view="view-supply">
+        <span class="nav-icon">🔗</span>
+        <span>Supply Chain</span>
+      </li>
+      <li class="nav-item" id="nav-analytics" data-view="view-analytics">
+        <span class="nav-icon">📉</span>
+        <span>Validation Analytics</span>
+      </li>
+      <li class="nav-item" id="nav-insights" data-view="view-insights">
+        <span class="nav-icon">🤖</span>
+        <span>AI Insights</span>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      v2.0 — Ensemble Model<br>
+      Last sync: <span id="last-sync-time">--</span>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════
+       MAIN CONTENT AREA
+       ═══════════════════════════════════════════════ -->
+  <main class="main-content" id="main-content">
+
+    <!-- ─── DASHBOARD VIEW ─── -->
+    <section class="view-section active" id="view-dashboard">
+      <div class="view-header">
+        <div>
+          <h1>📊 Executive Dashboard</h1>
+          <p class="header-date" id="dashboard-date"></p>
+        </div>
+        <button class="btn btn-ghost" id="refresh-dashboard" title="Refresh data">
+          🔄 Refresh
+        </button>
+      </div>
+
+      <!-- KPI Row -->
+      <div class="kpi-grid" id="kpi-grid">
+        <div class="kpi-card" id="kpi-total-drugs">
+          <div class="kpi-glow" style="background: var(--accent);"></div>
+          <div class="kpi-icon">💊</div>
+          <div class="kpi-label">Total Drugs Monitored</div>
+          <div class="kpi-value" id="kpi-total-drugs-value">--</div>
+          <div class="kpi-trend" id="kpi-total-drugs-trend">Real-time tracking</div>
+        </div>
+        <div class="kpi-card" id="kpi-active-shortages">
+          <div class="kpi-glow" style="background: var(--warning);"></div>
+          <div class="kpi-icon">⚠️</div>
+          <div class="kpi-label">Active Shortage Alerts</div>
+          <div class="kpi-value" id="kpi-shortages-value">--</div>
+          <div class="kpi-trend" id="kpi-shortages-trend">Monitoring continuously</div>
+        </div>
+        <div class="kpi-card" id="kpi-critical">
+          <div class="kpi-glow" style="background: var(--critical);"></div>
+          <div class="kpi-icon">🔴</div>
+          <div class="kpi-label">Critical Risk Drugs</div>
+          <div class="kpi-value" id="kpi-critical-value">--</div>
+          <div class="kpi-trend" id="kpi-critical-trend">Requires immediate attention</div>
+        </div>
+        <div class="kpi-card" id="kpi-resilience">
+          <div class="kpi-glow" style="background: var(--success);"></div>
+          <div class="kpi-icon">📈</div>
+          <div class="kpi-label">Supply Resilience Index</div>
+          <div class="kpi-value" id="kpi-resilience-value">--</div>
+          <div class="kpi-trend" id="kpi-resilience-trend">Overall supply health</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="charts-grid">
+        <div class="glass-card">
+          <div class="chart-title">📉 Risk Distribution</div>
+          <div class="chart-container">
+            <canvas id="risk-distribution-chart"></canvas>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="chart-title">🔔 Recent Alerts</div>
+          <div class="alert-list" id="dashboard-alerts">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Top At-Risk Drugs Table -->
+      <div class="glass-card">
+        <div class="chart-title">🔥 Top At-Risk Drugs</div>
+        <div class="table-wrapper">
+          <table class="data-table" id="top-drugs-table">
+            <thead>
+              <tr>
+                <th>Drug Name</th>
+                <th>Therapeutic Class</th>
+                <th>Manufacturer</th>
+                <th>Risk Score</th>
+                <th>Risk Tier</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="top-drugs-tbody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <footer class="main-footer">
+        <span>DrugShield AI</span> — Powered by XGBoost + LSTM Ensemble | Real-time Drug Shortage Intelligence
+      </footer>
+    </section>
+
+    <!-- ─── DRUG MONITOR VIEW ─── -->
+    <section class="view-section" id="view-drugs">
+      <div class="view-header">
+        <div>
+          <h1>💊 Drug Monitor</h1>
+          <p class="header-date">Search, filter, and monitor drug shortage risk</p>
+        </div>
+        <div class="flex items-center gap-1" style="background: rgba(255,255,255,0.03); padding: 6px 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05);">
+          <label class="switch-label" style="font-size: 0.8rem; color: var(--text-secondary); cursor: pointer; user-select: none;" for="live-fda-toggle">Live openFDA Mode</label>
+          <input type="checkbox" id="live-fda-toggle" style="cursor:pointer; width:16px; height:16px; accent-color: var(--accent);">
+        </div>
+      </div>
+
+      <!-- Search & Filters -->
+      <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap;">
+        <div class="search-bar" style="flex:1; min-width:280px;">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="drug-search-input" placeholder="Search drugs by name, NDC, or manufacturer...">
+        </div>
+        <div class="filter-group" id="drug-filter-group">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="Critical">Critical</button>
+          <button class="filter-btn" data-filter="High">High</button>
+          <button class="filter-btn" data-filter="Medium">Medium</button>
+          <button class="filter-btn" data-filter="Low">Low</button>
+          <select class="filter-select" id="therapeutic-class-filter">
+            <option value="">All Therapeutic Classes</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Drug Cards Grid -->
+      <div class="drug-cards-grid" id="drug-cards-grid">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Drug count -->
+      <p class="text-muted mt-2" id="drug-count-label" style="font-size:0.8rem;"></p>
+    </section>
+
+    <!-- ─── ALERTS VIEW ─── -->
+    <section class="view-section" id="view-alerts">
+      <div class="view-header">
+        <div>
+          <h1>🔔 Shortage Alerts</h1>
+          <p class="header-date">Real-time shortage risk notifications</p>
+        </div>
+        <button class="btn btn-ghost" id="refresh-alerts">🔄 Refresh</button>
+      </div>
+
+      <div class="alert-list" id="alerts-feed">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ─── SUPPLY CHAIN VIEW ─── -->
+    <section class="view-section" id="view-supply">
+      <div class="view-header">
+        <h1>🔗 Supply Chain Analytics</h1>
+      </div>
+      <div class="glass-card">
+        <div class="supply-chain-placeholder">
+          <div class="placeholder-icon">🔗</div>
+          <h2>Supply Chain Intelligence</h2>
+          <p class="text-secondary" style="max-width:500px;">
+            Deep supply chain analytics and manufacturer risk mapping.
+            Select a drug from the Drug Monitor to view its supply chain details.
+          </p>
+          <button class="btn btn-primary" onclick="app.navigateTo('view-drugs')">Browse Drugs →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── AI INSIGHTS VIEW ─── -->
+    <section class="view-section" id="view-insights">
+      <div class="view-header">
+        <h1>🤖 AI Insights</h1>
+      </div>
+      <div class="glass-card">
+        <div class="insights-placeholder">
+          <div class="placeholder-icon">🧠</div>
+          <h2>AI-Powered Analysis</h2>
+          <p class="text-secondary" style="max-width:500px;">
+            Get AI-generated insights about drug shortage trends.
+            Use the chat assistant or select a drug to view detailed AI explanations.
+          </p>
+          <button class="btn btn-primary" onclick="app.toggleChat()">💬 Open AI Chat →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── VALIDATION ANALYTICS VIEW ─── -->
+    <section class="view-section" id="view-analytics">
+      <div class="view-header">
+        <div>
+          <h1>📉 Model Validation & Performance</h1>
+          <p class="header-date">Real-time metrics, ROC, probability calibration, and feature SHAP values</p>
+        </div>
+      </div>
+      <div class="charts-grid">
+        <div class="glass-card">
+          <div class="chart-title">ROC Curve (XGBoost Shortage Predictor)</div>
+          <div class="chart-container" style="height:250px;">
+            <canvas id="roc-curve-chart"></canvas>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="chart-title">Probability Calibration (Ensemble Reliability)</div>
+          <div class="chart-container" style="height:250px;">
+            <canvas id="calibration-curve-chart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card mt-2">
+        <div class="chart-title">Feature Importance & SHAP Summary</div>
+        <div class="chart-container" style="height:280px;">
+          <canvas id="shap-importance-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     DRUG DETAIL PANEL (SLIDE-IN FROM RIGHT)
+     ═══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="drug-detail-overlay">
+  <div class="modal-content" id="drug-detail-panel">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="detail-drug-name">--</div>
+        <div class="modal-subtitle" id="detail-drug-meta">--</div>
+      </div>
+      <button class="modal-close" id="detail-close-btn" title="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Status badges row -->
+      <div class="flex items-center gap-1 mb-2" id="detail-badges">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs" id="detail-tabs">
+        <button class="tab-btn active" data-tab="tab-overview">Overview</button>
+        <button class="tab-btn" data-tab="tab-forecast">Forecast</button>
+        <button class="tab-btn" data-tab="tab-risk-factors">Risk Factors</button>
+        <button class="tab-btn" data-tab="tab-supply-graph">Supply Graph</button>
+        <button class="tab-btn" data-tab="tab-mitigation">Mitigation</button>
+        <button class="tab-btn" data-tab="tab-explanation">AI Explanation</button>
+        <button class="tab-btn" data-tab="tab-operations">Operational Actions</button>
+      </div>
+
+      <!-- Tab: Overview -->
+      <div class="tab-panel active" id="tab-overview">
+        <div class="stats-row" id="overview-stats">
+          <!-- Populated by JS -->
+        </div>
+        <div class="glass-card mt-2" id="supply-chain-summary">
+          <h4 class="mb-1">🔗 Supply Chain Summary</h4>
+          <div id="supply-chain-content">--</div>
+        </div>
+      </div>
+
+      <!-- Tab: Forecast -->
+      <div class="tab-panel" id="tab-forecast">
+        <div class="chart-container" style="height:350px;">
+          <canvas id="forecast-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Tab: Risk Factors -->
+      <div class="tab-panel" id="tab-risk-factors">
+        <div class="chart-container" style="height:250px; margin-bottom:20px;">
+          <canvas id="risk-factors-chart"></canvas>
+        </div>
+        <div class="risk-factor-list" id="risk-factors-list">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Tab: Supply Graph -->
+      <div class="tab-panel" id="tab-supply-graph">
+        <div class="chart-title">🌐 Multi-Echelon Supply Chain Map</div>
+        <p class="text-secondary mb-1" style="font-size:0.8rem;">Interactive graph mapping suppliers, logistics hubs, and hospitals.</p>
+        <div id="supply-chain-node-graph" style="height:320px; background:rgba(0,0,0,0.2); border-radius:8px; border:1px solid rgba(255,255,255,0.05); position:relative; overflow:hidden;">
+          <svg id="d3-graph-svg" style="width:100%; height:100%;"></svg>
+          <div id="graph-tooltip" style="display:none; position:absolute; pointer-events:none; background:rgba(15,23,42,0.95); border:1px solid rgba(99,102,241,0.3); padding:8px; border-radius:6px; font-size:0.75rem; color:#fff; z-index:10;"></div>
+        </div>
+      </div>
+
+      <!-- Tab: Mitigation -->
+      <div class="tab-panel" id="tab-mitigation">
+        <div id="mitigation-urgency" class="mb-2"></div>
+        <div class="mitigation-list" id="mitigation-list">
+          <!-- Populated by JS -->
+        </div>
+        <div class="alt-drugs-section" id="alt-drugs-section" style="display:none;">
+          <h4>💊 Alternative Drugs</h4>
+          <div class="table-wrapper mt-1">
+            <table class="data-table" id="alt-drugs-table">
+              <thead>
+                <tr>
+                  <th>Drug Name</th>
+                  <th>Equivalence</th>
+                  <th>Availability</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="alt-drugs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="glass-card mt-2" id="mitigation-summary-card" style="display:none;">
+          <h4>📋 Risk Mitigation Summary</h4>
+          <p class="text-secondary" id="mitigation-summary-text" style="font-size:0.85rem;line-height:1.7;"></p>
+        </div>
+      </div>
+
+      <!-- Tab: AI Explanation -->
+      <div class="tab-panel" id="tab-explanation">
+        <div class="explanation-content" id="explanation-content">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Tab: Operational Actions -->
+      <div class="tab-panel" id="tab-operations">
+        <div style="display:grid; grid-template-columns: 1fr; gap: 15px;">
+          <!-- Auto PO Draft Card -->
+          <div class="glass-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h4 style="margin:0;">📦 Automated Procurement Order (Auto-PO)</h4>
+              <span id="po-urgency-badge" class="risk-badge" style="background: var(--accent); color: #fff;">Standard</span>
+            </div>
+            <p class="text-secondary" style="font-size:0.8rem; margin-bottom:8px;">Drafted purchase order to replenish safety stock dynamically based on predicted lead times.</p>
+            <div class="po-details-card" style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); padding:12px; border-radius:6px; font-size:0.8rem; line-height:1.6; margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between;"><strong>PO Number:</strong> <span id="po-number">PO-2026-XXXX</span></div>
+              <div style="display:flex; justify-content:space-between;"><strong>Suggested Qty:</strong> <span id="po-qty">--</span></div>
+              <div style="display:flex; justify-content:space-between;"><strong>Est. Unit Price:</strong> <span id="po-price">--</span></div>
+              <div style="display:flex; justify-content:space-between;"><strong>Total Cost:</strong> <span id="po-total">--</span></div>
+              <div style="display:flex; justify-content:space-between;"><strong>Timeline:</strong> <span id="po-timeline">--</span></div>
+              <div class="mt-1" style="border-top:1px dashed rgba(255,255,255,0.1); padding-top:4px;">
+                <strong>Procurement Rationale:</strong> <span id="po-rationale" class="text-secondary">--</span>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button class="btn btn-ghost btn-sm" id="btn-cancel-po">Cancel</button>
+              <button class="btn btn-primary btn-sm" id="btn-approve-po">Approve PO</button>
+            </div>
+          </div>
+          
+          <!-- Stock Redistribution Card -->
+          <div class="glass-card">
+            <h4 class="mb-1">🔄 Inventory Redistribution Options</h4>
+            <p class="text-secondary" style="font-size:0.8rem; margin-bottom:8px;">Transfer inventory from nearby hospitals with excess supply to mitigate localized stockout.</p>
+            <div class="table-wrapper">
+              <table class="data-table" style="font-size:0.75rem;" id="redistribution-table">
+                <thead>
+                  <tr>
+                    <th>Facility</th>
+                    <th>Distance</th>
+                    <th>Stock</th>
+                    <th>Transfer Offer</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="redistribution-tbody">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     AI CHAT WIDGET
+     ═══════════════════════════════════════════════ -->
+<div class="chat-widget" id="chat-widget">
+  <button class="chat-toggle" id="chat-toggle-btn" aria-label="Open AI Chat">
+    🤖
+    <span class="chat-label">Ask DrugShield AI</span>
+  </button>
+</div>
+
+<div class="chat-container" id="chat-container">
+  <div class="chat-header">
+    <div class="chat-header-title">
+      <span class="chat-status"></span>
+      🤖 DrugShield AI Assistant
+    </div>
+    <button class="chat-close" id="chat-close-btn" aria-label="Close chat">✕</button>
+  </div>
+  <div class="chat-messages" id="chat-messages">
+    <div class="chat-message ai">
+      👋 Hi! I'm the DrugShield AI assistant. Ask me about drug shortages, risk predictions, or mitigation strategies.
+    </div>
+  </div>
+  <div class="chat-suggestions" id="chat-suggestions">
+    <button class="chat-suggestion-chip" data-suggestion="What drugs are at highest risk?">Highest risk drugs?</button>
+    <button class="chat-suggestion-chip" data-suggestion="Show me critical shortage alerts">Critical alerts</button>
+    <button class="chat-suggestion-chip" data-suggestion="What is the overall supply chain health?">Supply health</button>
+  </div>
+  <div class="chat-input-area">
+    <input type="text" id="chat-input" placeholder="Ask about drug shortages..." autocomplete="off">
+    <button id="chat-send-btn" aria-label="Send message">➤</button>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- App Script -->
+<script src="app.js"></script>
+
+</body>
+</html>
